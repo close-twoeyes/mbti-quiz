@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MBTI 속설 퀴즈</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #f4f2fb; color: #1d1b29; font-family: system-ui, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; font-size: 20px; line-height: 1.6; word-break: keep-all; overflow-wrap: anywhere; }
+  main { max-width: 560px; margin: 0 auto; padding: 24px 16px; min-height: 100vh; display: flex; flex-direction: column; }
+  #screen { flex: 1; }
+  h1 { font-size: 34px; text-align: center; margin: 16px 0; }
+  h2 { font-size: 24px; margin: 0 0 8px; }
+  .card { background: #fff; border-radius: 18px; padding: 20px; margin: 16px 0; box-shadow: 0 2px 10px rgba(40,30,90,.08); }
+  .center { text-align: center; }
+  .big { font-size: 30px; font-weight: 800; margin: 4px 0; }
+  button { font: inherit; font-size: 22px; font-weight: 700; width: 100%; min-height: 64px; padding: 12px; margin-top: 12px; border: 2px solid #4b3bc4; border-radius: 16px; background: #fff; color: #4b3bc4; cursor: pointer; }
+  button.main { background: #4b3bc4; color: #fff; }
+  button.danger { border-color: #b3261e; color: #b3261e; }
+  button:disabled { cursor: default; opacity: .45; }
+  button.picked:disabled { opacity: 1; background: #4b3bc4; color: #fff; }
+  button:focus-visible { outline: 4px solid #f0a500; outline-offset: 2px; }
+  .row { display: flex; gap: 12px; }
+  ul { list-style: none; padding: 0; margin: 0; }
+  input { font: inherit; width: 100%; padding: 12px; margin-top: 12px; border: 2px solid #999; border-radius: 12px; }
+  footer { text-align: center; font-size: 17px; color: #55526a; padding-top: 24px; }
+  .note { font-size: 18px; color: #55526a; }
+  button { position: relative; overflow: hidden; }
+  button.pop { animation: pop .35s ease; }
+  .ripple { position: absolute; border-radius: 50%; background: currentColor; opacity: .35; pointer-events: none; transform: scale(0); animation: ripple .45s ease-out forwards; }
+  .enter, .card.added { animation: enter .3s ease; }
+  #screen.leaving { opacity: 0; transform: translateY(-10px); transition: opacity .15s ease .2s, transform .15s ease .2s; }
+  @keyframes pop { 40% { transform: scale(.93); } }
+  @keyframes ripple { to { transform: scale(1); opacity: 0; } }
+  @keyframes enter { from { opacity: 0; transform: translateY(14px); } }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } .ripple { display: none; } }
+
+  /* 카드게임 모양 */
+  html { background: #0a3a24; }
+  body { min-height: 100vh; background: radial-gradient(circle at 50% 0, #1d7a4c, #0a3a24 700px); color: #fff; }
+  h1 { color: #ffd766; text-shadow: 0 3px 0 rgba(0,0,0,.35); }
+  footer, .note { color: #e3f1e8; }
+  .card { position: relative; background: #fffdf6; color: #1d1b29; border: 3px solid #d4a72c; box-shadow: inset 0 0 0 4px #fffdf6, inset 0 0 0 5px #d4a72c, 0 8px 18px rgba(0,0,0,.35); padding: 26px 22px; }
+  .play { padding: 52px 24px; min-height: 240px; display: flex; flex-direction: column; justify-content: center; text-align: center; animation: flip .5s ease; }
+  .corner { position: absolute; top: 10px; left: 14px; font-size: 22px; font-weight: 800; line-height: 1.1; text-align: center; }
+  .corner.low { top: auto; left: auto; right: 14px; bottom: 10px; transform: rotate(180deg); }
+  .red, .mini.red { color: #c0182b; }
+  .round { text-align: center; font-weight: 800; color: #ffd766; font-size: 24px; }
+  .fan { display: flex; justify-content: center; margin: 8px 0 20px; }
+  .mini { width: 74px; height: 106px; margin: 0 -8px; border-radius: 10px; background: #fffdf6; color: #1d1b29; border: 3px solid #d4a72c; box-shadow: 0 4px 10px rgba(0,0,0,.35); display: flex; align-items: center; justify-content: center; font-size: 36px; }
+  .mini:first-child { transform: rotate(-14deg) translateY(8px); }
+  .mini:last-child { transform: rotate(14deg) translateY(8px); }
+  button { background: #fffdf6; border: 3px solid #d4a72c; color: #1d1b29; box-shadow: 0 5px 0 rgba(0,0,0,.3); }
+  button.main { background: #ffd766; border-color: #fff0bd; color: #2b1d00; }
+  button.danger { background: #fffdf6; border-color: #b3261e; color: #b3261e; }
+  button.choice { min-height: 140px; font-size: 26px; }
+  button.choice .suit { display: block; font-size: 44px; line-height: 1.1; pointer-events: none; }
+  button.picked:disabled { background: #ffd766; color: #2b1d00; transform: translateY(-6px); }
+  .who { width: min(100%, 320px); margin: 0 auto 16px; text-align: center; animation: deal .6s cubic-bezier(.2,1.4,.4,1); }
+  .who svg { display: block; width: 100%; max-width: 220px; height: auto; margin: 0 auto; }
+  .who.joker svg { animation: laugh .4s ease-in-out .6s 4; }
+  .who p { font-size: 24px; font-weight: 800; margin: 8px 0 0; }
+  @keyframes flip { from { transform: perspective(700px) rotateY(90deg); } }
+  @keyframes deal { from { opacity: 0; transform: translateY(60px) rotate(-18deg) scale(.6); } }
+  @keyframes laugh { 25% { transform: rotate(-6deg) translateY(-6px); } 75% { transform: rotate(6deg); } }
+</style>
+</head>
+<body>
+<main>
+  <div id="screen"></div>
+  <footer>
+    <div id="warn" role="alert"></div>
+    기록은 지금 사용하는 기기에만 저장됩니다
+  </footer>
+</main>
+<noscript>이 퀴즈를 풀려면 자바스크립트를 켜 주세요.</noscript>
+<script>
+"use strict";
+var NOTICE = "연습용 예시입니다. 실제로 공개하기 전에 자료를 직접 확인해 주십시오.";
+var QUIZ = [
+  { q: "MBTI 유형은 평생 바뀌지 않는다. 맞다, 아니다?", a: "아니다. 다시 검사하면 다른 유형이 나오는 사람도 있습니다.", right: "아니다" },
+  { q: "E와 I는 칼로 자른 듯 둘로 나뉜다. 맞다, 아니다?", a: "아니다. 많은 사람이 그 중간 어딘가에 있습니다.", right: "아니다" },
+  { q: "MBTI만 보면 어떤 직업에서 성공할지 알 수 있다. 맞다, 아니다?", a: "아니다. 그렇게 말할 만한 근거가 부족합니다.", right: "아니다" }
+];
+var TITLES = ["속설에 푹 빠진 사람", "팩트체크 새싹", "속설 감별사", "팩트체크 고수"];
+var KEY = "mbti-myth-quiz";
+var screenEl = document.getElementById("screen");
+
+function empty() { return { answers: [], best: null }; }
+
+function load() {
+  try {
+    var d = JSON.parse(localStorage.getItem(KEY));
+    if (!d) return empty();
+    var answers = Array.isArray(d.answers) ? d.answers.slice(0, QUIZ.length).filter(function (x) { return x === "맞다" || x === "아니다"; }) : [];
+    var best = Number.isInteger(d.best) && d.best >= 0 && d.best <= QUIZ.length ? d.best : null;
+    return { answers: answers, best: best };
+  } catch (e) { return empty(); }
+}
+
+function warn(text) { document.getElementById("warn").textContent = text; }
+
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(record)); warn(""); }
+  catch (e) { warn("이 브라우저에서는 기록을 저장할 수 없습니다."); }
+}
+
+var record = load();
+var current = [];
+
+function el(tag, text, cls) {
+  var n = document.createElement(tag);
+  if (text !== undefined) n.textContent = text;
+  if (cls) n.className = cls;
+  return n;
+}
+
+var busy = false;
+
+function effect(b, ev) {
+  var box = b.getBoundingClientRect();
+  var size = Math.max(box.width, box.height) * 2.2;
+  var x = ev.detail ? ev.clientX - box.left : box.width / 2;
+  var y = ev.detail ? ev.clientY - box.top : box.height / 2;
+  var dot = el("span", undefined, "ripple");
+  dot.style.width = dot.style.height = size + "px";
+  dot.style.left = x - size / 2 + "px";
+  dot.style.top = y - size / 2 + "px";
+  b.appendChild(dot);
+  b.classList.add("pop");
+  setTimeout(function () { dot.remove(); b.classList.remove("pop"); }, 500);
+}
+
+// changes: 누른 뒤 화면이 바뀌는 버튼은 효과를 먼저 보여 주고 바꿉니다.
+function button(text, cls, onClick, changes) {
+  var b = el("button", text, cls);
+  b.type = "button";
+  b.addEventListener("click", function (ev) {
+    if (busy) return;
+    effect(b, ev);
+    if (!changes) { onClick(b); return; }
+    busy = true;
+    if (changes === "screen") screenEl.classList.add("leaving");
+    setTimeout(function () { busy = false; onClick(b); }, 350);
+  });
+  return b;
+}
+
+function show() {
+  screenEl.replaceChildren.apply(screenEl, arguments);
+  screenEl.classList.remove("leaving", "enter");
+  void screenEl.offsetWidth;
+  screenEl.classList.add("enter");
+  window.scrollTo(0, 0);
+}
+
+function card(cls) {
+  var c = el("div", undefined, "card" + (cls ? " " + cls : ""));
+  for (var i = 1; i < arguments.length; i++) c.appendChild(arguments[i]);
+  return c;
+}
+
+function corners(card, rank, suit) {
+  var red = suit === "♥" || suit === "♦";
+  ["corner", "corner low"].forEach(function (cls) {
+    var c = el("div", undefined, cls + (red ? " red" : ""));
+    c.setAttribute("aria-hidden", "true");
+    c.append(el("div", rank), el("div", suit));
+    card.appendChild(c);
+  });
+  return card;
+}
+
+var QUEEN_ART = '<svg viewBox="0 0 200 200" aria-hidden="true">'
+  + '<path d="M42 200q6-62 58-62t58 62z" fill="#c0182b"/>'
+  + '<path d="M82 142l18 30 18-30z" fill="#ffd766"/>'
+  + '<path d="M52 100q-4-56 48-56t48 56q4 34-14 48H66q-18-14-14-48z" fill="#6b3a1e"/>'
+  + '<ellipse cx="100" cy="102" rx="35" ry="40" fill="#ffd9b8"/>'
+  + '<path d="M62 68L58 24l24 22 18-32 18 32 24-22-4 44q-38-12-76 0z" fill="#ffd766" stroke="#a87b0c" stroke-width="3"/>'
+  + '<circle cx="100" cy="54" r="7" fill="#c0182b"/><circle cx="76" cy="60" r="4" fill="#1f6fd1"/><circle cx="124" cy="60" r="4" fill="#1f6fd1"/>'
+  + '<path d="M78 98q8-9 16 0M106 98q8-9 16 0" fill="none" stroke="#3a2416" stroke-width="4" stroke-linecap="round"/>'
+  + '<circle cx="76" cy="114" r="7" fill="#f4a0a0"/><circle cx="124" cy="114" r="7" fill="#f4a0a0"/>'
+  + '<path d="M84 118q16 18 32 0z" fill="#c0182b"/></svg>';
+
+var JOKER_ART = '<svg viewBox="0 0 200 200" aria-hidden="true">'
+  + '<path d="M40 200q8-54 60-54t60 54z" fill="#2f8f5b"/>'
+  + '<path d="M56 148l16 22 14-18 14 22 14-22 14 18 16-22q-44-16-88 0z" fill="#ffd766"/>'
+  + '<path d="M62 82Q20 70 18 108Q34 44 90 52Q96 10 100 10Q106 10 110 52Q166 44 182 108Q180 70 138 82Z" fill="#6a35b5"/>'
+  + '<path d="M90 52Q96 10 100 10Q106 10 110 52L104 78H96Z" fill="#c0182b"/>'
+  + '<circle cx="18" cy="110" r="10" fill="#ffd766"/><circle cx="100" cy="12" r="10" fill="#ffd766"/><circle cx="182" cy="110" r="10" fill="#ffd766"/>'
+  + '<ellipse cx="100" cy="108" rx="40" ry="42" fill="#fff4ea"/>'
+  + '<path d="M72 90l22 8M128 90l-22 8" stroke="#1d1b29" stroke-width="5" stroke-linecap="round"/>'
+  + '<circle cx="84" cy="104" r="5" fill="#1d1b29"/><circle cx="116" cy="104" r="5" fill="#1d1b29"/>'
+  + '<circle cx="100" cy="115" r="8" fill="#c0182b"/>'
+  + '<path d="M72 124q28 40 56 0z" fill="#7a0f1c"/><path d="M92 141q8-9 18 0q-9 10-18 0z" fill="#ff7b86"/></svg>';
+
+// 맞히면 퀸, 틀리면 조커가 나온 뒤 저절로 넘어갑니다.
+function cheer(ok, last, next) {
+  var moved = false;
+  var timer;
+  function go() {
+    if (moved) return;
+    moved = true;
+    clearTimeout(timer);
+    next();
+  }
+  var who = el("div", undefined, "who " + (ok ? "queen" : "joker"));
+  who.setAttribute("role", "status");
+  var art = el("div");
+  art.innerHTML = ok ? QUEEN_ART : JOKER_ART;
+  var words = ok
+    ? "퀸: 어서 오세요! 정말 잘 맞히셨어요."
+    : "조커: 히히히! 속았지? 다음엔 잘해 봐!";
+  who.append(art, el("p", words),
+    el("div", last ? "이제 결과를 보러 가요." : "다음 라운드로 넘어가요.", "note"));
+  show(who, button("바로 넘어가기", "main", go, "screen"));
+  timer = setTimeout(go, 3000);
+}
+
+function home() {
+  var best = card("center",
+    el("div", "지난번 최고 점수"),
+    el("div", record.best === null ? "아직 없어요" : QUIZ.length + "문제 중 " + record.best + "개", "big"));
+  var fan = el("div", undefined, "fan");
+  fan.setAttribute("aria-hidden", "true");
+  fan.append(el("div", "♠", "mini"), el("div", "♥", "mini red"), el("div", "♣", "mini"));
+  var parts = [fan, el("h1", "MBTI 속설 퀴즈"), el("p", NOTICE, "note"), best,
+    button("시작하기", "main", function () { current = []; question(0); }, "screen")];
+
+  if (record.answers.length) {
+    var list = el("ul");
+    record.answers.forEach(function (ans, i) { list.appendChild(el("li", "문제 " + (i + 1) + ": " + ans)); });
+    parts.push(card("", el("h2", "지난번에 고른 답"), list));
+  }
+
+  var area = el("div");
+  function askDelete() {
+    var row = el("div", undefined, "row");
+    row.append(
+      button("취소", "", function () { area.replaceChildren(del()); }, "part"),
+      button("지우기", "danger", function () {
+        try { localStorage.removeItem(KEY); warn(""); }
+        catch (e) { warn("기록을 지우지 못했습니다."); }
+        record = empty();
+        home();
+      }, "screen"));
+    area.replaceChildren(card("center added", el("div", "정말 모든 기록을 지울까요? 지우면 되돌릴 수 없어요."), row));
+    area.scrollIntoView({ block: "nearest" });
+  }
+  function del() { return button("기록 모두 삭제", "danger", askDelete, "part"); }
+  area.appendChild(del());
+  parts.push(area);
+  show.apply(null, parts);
+}
+
+function question(i) {
+  var item = QUIZ[i];
+  var row = el("div", undefined, "row");
+  var feedback = el("div");
+  feedback.setAttribute("aria-live", "polite");
+
+  ["맞다", "아니다"].forEach(function (choice) {
+    var pick = button(choice, "choice", function (pressed) {
+      if (current.length > i) return;
+      current[i] = choice;
+      record.answers = current.slice();
+      var last = i === QUIZ.length - 1;
+      if (last) {
+        var s = score();
+        if (record.best === null || s > record.best) record.best = s;
+      }
+      save();
+      row.querySelectorAll("button").forEach(function (b) { b.disabled = true; });
+      pressed.classList.add("picked");
+      feedback.append(
+        card("added",
+          el("h2", choice === item.right ? "⭕ 정답이에요!" : "❌ 아쉬워요!"),
+          el("strong", "[예시 답 " + (i + 1) + "]"),
+          el("div", item.a)),
+        button(last ? "결과 보기" : "다음 라운드", "main", function () {
+          cheer(choice === item.right, last, function () { last ? result() : question(i + 1); });
+        }, "screen"));
+      feedback.scrollIntoView({ block: "nearest" });
+    });
+    var suit = el("span", choice === "맞다" ? "♥" : "♠", choice === "맞다" ? "suit red" : "suit");
+    suit.setAttribute("aria-hidden", "true");
+    pick.prepend(suit);
+    row.appendChild(pick);
+  });
+
+  var suit = ["♥", "♠", "♦"][i];
+  show(el("div", "라운드 " + (i + 1) + " / " + QUIZ.length, "round"),
+    el("p", NOTICE, "note"),
+    corners(card("play", el("strong", "[문제 " + (i + 1) + "]"), el("h2", item.q)), String(i + 1), suit),
+    row, feedback);
+}
+
+function score() {
+  return current.filter(function (ans, i) { return ans === QUIZ[i].right; }).length;
+}
+
+function copyOld(text) {
+  var t = el("textarea");
+  t.value = text;
+  t.readOnly = true;
+  t.style.position = "fixed";
+  t.style.opacity = "0";
+  document.body.appendChild(t);
+  t.select();
+  t.setSelectionRange(0, text.length);
+  var ok = false;
+  try { ok = document.execCommand("copy"); } catch (e) {}
+  t.remove();
+  return ok;
+}
+
+function result() {
+  var s = score();
+  var line = "[MBTI 속설 퀴즈] " + QUIZ.length + "문제 중 " + s + "개 정답! 내 칭호는 '" + TITLES[s] + "'";
+  var status = el("div", "", "center");
+  status.setAttribute("role", "status");
+
+  function done() { status.textContent = "복사했어요! 채팅방에 붙여넣어 주세요."; }
+  function failed() {
+    var box = el("input");
+    box.readOnly = true;
+    box.value = line;
+    status.replaceChildren(el("div", "자동으로 복사하지 못했어요. 아래 글을 길게 누르거나 선택해서 복사해 주세요."), box);
+    box.focus();
+    box.select();
+  }
+  function copy() {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(line).then(done, function () { copyOld(line) ? done() : failed(); });
+    } else {
+      copyOld(line) ? done() : failed();
+    }
+  }
+
+  show(el("h1", "MBTI 속설 퀴즈"),
+    corners(card("play",
+      el("div", "내 점수"),
+      el("div", QUIZ.length + "문제 중 " + s + "개", "big"),
+      el("div", "내 칭호"),
+      el("div", "'" + TITLES[s] + "'", "big")), "★", "♦"),
+    button("결과 한 줄 복사", "main", copy),
+    status,
+    button("처음 화면으로", "", home, "screen"));
+}
+
+home();
+</script>
+</body>
+</html>
